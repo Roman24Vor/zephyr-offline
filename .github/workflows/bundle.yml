@@ -17,7 +17,7 @@ jobs:
           west init -m https://github.com/zephyrproject-rtos/zephyr --mr main ws
           cd ws
           west config manifest.group-filter -- "-hal,-crypto,-tee,-debug,-fs,-tools"
-          west update --narrow -o=--depth=1
+          west update --narrow "-o=--depth=1"
           west packages pip > ..\reqs.txt
 
       - name: Windows wheels
@@ -32,7 +32,7 @@ jobs:
             choco install -y 7zip --no-progress
             $env:Path += ";C:\Program Files\7-Zip"
           }
-          7z a -mx=5 workspace.7z .\ws -xr!build
+          7z a -mx=5 workspace.7z .\ws "-xr!build"
           7z a wheels.7z wheels reqs.txt
 
       - name: Publish release
