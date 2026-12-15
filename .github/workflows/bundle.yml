@@ -2,14 +2,19 @@ name: zephyr-offline
 on: workflow_dispatch
 permissions:
   contents: write
+
 jobs:
   bundle:
     runs-on: windows-latest
+
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.7'
 
+      # Воркспейс: ядро Zephyr + picolibc (libc для RISC-V).
+      # Остальные модули не клонируем: для NEORV32 они не нужны,
+      # а отсутствующие модули Zephyr просто пропускает.
       - name: west workspace
         shell: bash
         run: |
@@ -19,11 +24,15 @@ jobs:
           west update --narrow -o=--depth=1 picolibc
           west packages pip > ../reqs.txt || true
 
+      # Windows-wheel'ы для офлайн-установки pip.
+      # pip wheel (а не pip download) собирает wheel даже из sdist.
       - name: Windows wheels
         shell: bash
         run: |
           python -m pip wheel -w wheels -r ws/zephyr/scripts/requirements-base.txt west
 
+      # Упаковка. ВАЖНО: без -xr!build — этот ключ вырезал
+      # zephyr/scripts/build/ и ломал сборку.
       - name: Pack
         shell: bash
         run: |
@@ -31,9 +40,11 @@ jobs:
             choco install -y 7zip --no-progress
             export PATH="/c/Program Files/7-Zip:$PATH"
           fi
-          7z a -mx=5 workspace.7z ./ws -xr!build
+          7z a -mx=5 workspace.7z ./ws
           7z a wheels.7z wheels reqs.txt
 
+      # Публикация в Releases (артефакты Actions ограничены 500 МБ,
+      # а ассеты релизов — 2 ГиБ на файл).
       - name: Publish release
         shell: bash
         env:
