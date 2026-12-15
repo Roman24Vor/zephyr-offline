@@ -16,7 +16,7 @@ jobs:
           python -m pip install west
           west init -m https://github.com/zephyrproject-rtos/zephyr --mr main ws
           cd ws
-          west config manifest.group-filter -- -hal,-crypto,-tee,-debug,-fs,-tools
+          west config manifest.group-filter -- "-hal,-crypto,-tee,-debug,-fs,-tools"
           west update --narrow -o=--depth=1
           west packages pip > ..\reqs.txt
 
