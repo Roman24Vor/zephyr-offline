@@ -11,35 +11,36 @@ jobs:
           python-version: '3.12.7'
 
       - name: west workspace
-        shell: pwsh
+        shell: bash
         run: |
           python -m pip install west
           west init -m https://github.com/zephyrproject-rtos/zephyr --mr main ws
           cd ws
-          west config manifest.group-filter -- "-hal,-crypto,-tee,-debug,-fs,-tools"
-          west update --narrow "-o=--depth=1"
-          west packages pip > ..\reqs.txt
+          west update --narrow -o=--depth=1 picolibc
+          west packages pip > ../reqs.txt || true
 
       - name: Windows wheels
-        shell: pwsh
+        shell: bash
         run: |
-          python -m pip wheel -w wheels -r ws\zephyr\scripts\requirements-base.txt west
+          python -m pip wheel -w wheels -r ws/zephyr/scripts/requirements-base.txt west
 
       - name: Pack
-        shell: pwsh
+        shell: bash
         run: |
-          if (-not (Get-Command 7z -ErrorAction SilentlyContinue)) {
+          if ! command -v 7z >/dev/null 2>&1; then
             choco install -y 7zip --no-progress
-            $env:Path += ";C:\Program Files\7-Zip"
-          }
-          7z a -mx=5 workspace.7z .\ws "-xr!build"
+            export PATH="/c/Program Files/7-Zip:$PATH"
+          fi
+          7z a -mx=5 workspace.7z ./ws -xr!build
           7z a wheels.7z wheels reqs.txt
 
       - name: Publish release
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "bundle-${{ github.run_number }}" -R "${{ github.repository }}" `
-            workspace.7z wheels.7z `
-            --title "Zephyr offline bundle" --notes "Win10 x64, Python 3.12.7"
+          gh release create "bundle-${{ github.run_number }}" \
+            -R "${{ github.repository }}" \
+            workspace.7z wheels.7z \
+            --title "Zephyr offline bundle" \
+            --notes "Win10 x64, Python 3.12.7, zephyr+picolibc"
